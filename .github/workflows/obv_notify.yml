@@ -1,0 +1,23 @@
+name: Daily OBV Stock Push
+
+on:
+  schedule:
+    - cron: '30 13 * * 1-5' # UTC 13:30 = 台灣時間 21:30（週一至週五）
+  workflow_dispatch:
+
+jobs:
+  run-obv-push:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: pip install yfinance pandas numpy requests
+      - name: Run OBV LINE Push
+        env:
+          LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
+          LINE_USER_ID: ${{ secrets.LINE_USER_ID }}
+        run: python line_obv_push.py
