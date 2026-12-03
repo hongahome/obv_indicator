@@ -6,7 +6,6 @@ from zoneinfo import ZoneInfo
 from swing_diag_engine import diagnose_stock
 
 LINE_TOKEN = os.environ.get("LINE_CHANNEL_ACCESS_TOKEN", "")
-LINE_USER_ID = os.environ.get("LINE_USER_ID", "")
 
 # 持股與觀察名單（可隨時增減）
 WATCHLIST = [
@@ -19,23 +18,26 @@ WATCHLIST = [
 ]
 
 def push_line_message(text: str):
-    if not LINE_TOKEN or not LINE_USER_ID:
-        raise RuntimeError("找不到 LINE_CHANNEL_ACCESS_TOKEN 或 LINE_USER_ID")
+    if not LINE_TOKEN:
+        raise RuntimeError("找不到 LINE_CHANNEL_ACCESS_TOKEN")
 
-    url = "https://api.line.me/v2/bot/message/push"
+    url = "https://api.line.me/v2/bot/message/broadcast"
     headers = {
         "Content-Type": "application/json",
         "Authorization": f"Bearer {LINE_TOKEN}"
     }
     payload = {
-        "to": LINE_USER_ID,
         "messages": [{"type": "text", "text": text}]
     }
+    req = urllib.request.Request(
+        url, data=data=json.dumps(payload).encode("utf-8"), headers=headers, method="POST"
+    )
+    # 修正 data 參數重複的小細節
     req = urllib.request.Request(
         url, data=json.dumps(payload).encode("utf-8"), headers=headers, method="POST"
     )
     with urllib.request.urlopen(req, timeout=15) as resp:
-        print(f"✅ OBV 持股戰報推播成功！HTTP {resp.status}")
+        print(f"✅ OBV 持股戰報群發成功！HTTP {resp.status}")
 
 def build_report() -> str:
     today_str = datetime.now(ZoneInfo("Asia/Taipei")).strftime("%Y/%m/%d")
