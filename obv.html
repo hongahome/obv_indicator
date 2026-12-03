@@ -1,0 +1,1179 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OBV 雙線 + 法人籌碼量化診斷系統</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Google Fonts: Inter & Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans TC', 'sans-serif'],
+          },
+          colors: {
+            surface: {
+              950: '#070b14',
+              900: '#0d1321',
+              800: '#151e32',
+              700: '#1e293b',
+            },
+            twRed: '#ef4444',
+            twRedLight: '#f87171',
+            twGreen: '#10b981',
+            twGreenLight: '#34d399',
+            twYellow: '#facc15',
+          },
+        },
+      },
+    };
+  </script>
+</head>
+<body class="bg-surface-950 text-slate-100 font-sans min-h-screen antialiased selection:bg-sky-500/30">
+
+  <!-- Toast Notification Container (No alert/confirm) -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-30 bg-surface-900/90 backdrop-blur-md border-b border-slate-800/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500/20 to-red-500/20 border border-sky-400/30 flex items-center justify-center shadow-inner">
+          <svg class="w-5 h-5 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">OBV 雙線 + 法人籌碼量化診斷系統</h1>
+          <p class="text-xs text-slate-400">台股即時 FinMind 真實數據引擎｜紅漲綠跌標準</p>
+        </div>
+      </div>
+
+      <!-- FinMind Token Collapsible Toggle -->
+      <button id="toggleTokenBtn" type="button" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-medium bg-surface-800 hover:bg-surface-700 text-slate-300 border border-slate-700/80 transition cursor-pointer">
+        <svg class="w-4 h-4 text-twYellow" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25a3 3 0 013 3m3 0a6 6 0 01-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818c0-.597.237-1.17.659-1.591l6.499-6.499c.404-.404.527-1 .43-1.563A6 6 0 1121.75 8.25z" />
+        </svg>
+        <span>FinMind Token (選填)</span>
+        <span id="tokenStatusDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+      </button>
+    </div>
+
+    <!-- Collapsible Token Panel -->
+    <div id="tokenPanel" class="hidden border-t border-slate-800 bg-surface-950/90">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+        <div class="flex-1">
+          <label for="finmindTokenInput" class="block text-xs text-slate-400 mb-1">
+            輸入 FinMind API Token（可提高每小時查詢次數上限，留空則使用免費公開額度，僅儲存在本機瀏覽器）
+          </label>
+          <input id="finmindTokenInput" type="password" placeholder="貼上您的 FinMind Token..." class="w-full px-3.5 py-2 rounded-xl bg-surface-800 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-500" />
+        </div>
+        <div class="flex items-center gap-2 sm:self-end">
+          <button id="saveTokenBtn" type="button" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold transition cursor-pointer">儲存 Token</button>
+          <button id="clearTokenBtn" type="button" class="px-3.5 py-2 rounded-xl bg-surface-800 hover:bg-surface-700 text-slate-300 text-xs font-medium border border-slate-700 transition cursor-pointer">清除</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- Controls & Watchlist Section -->
+    <section class="bg-surface-900 border border-slate-800/80 rounded-2xl p-4 sm:p-5 shadow-xl space-y-5">
+      <!-- Single Stock Search + Batch Scan -->
+      <div class="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+        <form id="singleSearchForm" class="flex flex-1 gap-2 max-w-xl">
+          <div class="relative flex-1">
+            <input id="stockCodeInput" type="text" inputmode="numeric" maxlength="6" placeholder="輸入台股代號（例如 2330、3105、4989）" class="w-full pl-4 pr-3 py-2.5 rounded-xl bg-surface-800 border border-slate-700 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500" />
+          </div>
+          <button id="diagnoseSingleBtn" type="submit" class="px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 disabled:opacity-50 text-white text-sm font-semibold whitespace-nowrap transition shadow-lg shadow-sky-900/20 cursor-pointer">
+            單檔診斷
+          </button>
+        </form>
+
+        <div class="flex items-center gap-2">
+          <button id="scanAllBtn" type="button" class="w-full md:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 disabled:opacity-50 text-white text-sm font-semibold transition shadow-lg shadow-red-900/20 cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+            </svg>
+            <span>一鍵掃描全部持股</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Watchlist Chips & Add to Watchlist -->
+      <div class="pt-3 border-t border-slate-800/80 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">快速自選清單（點擊即可診斷）</span>
+          <form id="addWatchlistForm" class="flex items-center gap-1.5">
+            <input id="addCodeInput" type="text" maxlength="6" placeholder="代號" class="w-20 px-2.5 py-1.5 rounded-lg bg-surface-800 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500" />
+            <input id="addNameInput" type="text" maxlength="10" placeholder="名稱(選填)" class="w-24 px-2.5 py-1.5 rounded-lg bg-surface-800 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500" />
+            <button type="submit" class="px-3 py-1.5 rounded-lg bg-surface-800 hover:bg-surface-700 text-sky-400 border border-slate-700 text-xs font-medium transition cursor-pointer">+ 加入</button>
+          </form>
+        </div>
+        <div id="watchlistChips" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <!-- Scan Progress Bar -->
+      <div id="scanProgressWrap" class="hidden pt-2">
+        <div class="flex items-center justify-between text-xs text-slate-400 mb-1.5">
+          <span id="scanProgressText">正在掃描自選股...</span>
+          <span id="scanProgressPct">0%</span>
+        </div>
+        <div class="w-full h-2 bg-surface-800 rounded-full overflow-hidden">
+          <div id="scanProgressBar" class="h-full bg-sky-500 transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Error Banner -->
+    <div id="errorBanner" class="hidden bg-red-950/60 border border-red-500/40 text-red-200 rounded-2xl p-4 flex items-start gap-3">
+      <svg class="w-5 h-5 text-red-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+      </svg>
+      <div class="text-sm leading-relaxed" id="errorBannerText"></div>
+    </div>
+
+    <!-- Batch Scan Summary Section -->
+    <section id="batchSection" class="hidden bg-surface-900 border border-slate-800/80 rounded-2xl p-4 sm:p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold text-white flex items-center gap-2">
+          <span>📋 批次掃描總覽</span>
+          <span class="text-xs font-normal text-slate-400">（點擊任一列查看詳細圖表）</span>
+        </h2>
+        <span id="batchTimestamp" class="text-xs text-slate-400"></span>
+      </div>
+
+      <!-- Desktop Table -->
+      <div class="hidden md:block overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b border-slate-800 text-xs text-slate-400">
+              <th class="py-2.5 px-3 font-medium">標的</th>
+              <th class="py-2.5 px-3 font-medium text-right">收盤價</th>
+              <th class="py-2.5 px-3 font-medium">OBV 雙線</th>
+              <th class="py-2.5 px-3 font-medium">柱狀狀態</th>
+              <th class="py-2.5 px-3 font-medium text-center">60日 Z-Score</th>
+              <th class="py-2.5 px-3 font-medium text-right">外資 5日</th>
+              <th class="py-2.5 px-3 font-medium text-right">投信 5日</th>
+              <th class="py-2.5 px-3 font-medium">綜合判定</th>
+            </tr>
+          </thead>
+          <tbody id="batchTableBody" class="divide-y divide-slate-800/60 text-sm"></tbody>
+        </table>
+      </div>
+
+      <!-- Mobile Cards -->
+      <div id="batchMobileCards" class="md:hidden space-y-3"></div>
+    </section>
+
+    <!-- Detailed Diagnosis & Charts Section -->
+    <section id="detailSection" class="hidden space-y-6">
+      <!-- Detailed Diagnosis Card -->
+      <div class="bg-surface-900 border border-slate-800/80 rounded-2xl p-5 shadow-xl space-y-5">
+        <!-- Header Row -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800/80">
+          <div>
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <h2 id="detTitle" class="text-2xl font-bold text-white tracking-tight">--</h2>
+              <span id="detDate" class="text-xs px-2.5 py-1 rounded-lg bg-surface-800 text-slate-400 border border-slate-700/80">--</span>
+            </div>
+            <div class="mt-2 flex items-baseline gap-3">
+              <span id="detClose" class="text-3xl font-bold tracking-tight">--</span>
+              <span id="detSpread" class="text-sm font-semibold">--</span>
+            </div>
+          </div>
+
+          <!-- Highlighted Verdict Badge -->
+          <div id="detVerdictBox" class="px-4 py-3 rounded-2xl border text-sm sm:text-base font-bold leading-snug max-w-md">
+            --
+          </div>
+        </div>
+
+        <!-- Quantitative Metrics Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <!-- OBV Dual Line -->
+          <div class="bg-surface-800/70 border border-slate-800 rounded-xl p-4">
+            <div class="text-xs text-slate-400 mb-1">OBV 雙線關係</div>
+            <div id="detObvRel" class="text-sm font-bold text-white">--</div>
+            <div id="detYellowTrend" class="text-xs text-slate-400 mt-1">--</div>
+          </div>
+
+          <!-- Histogram Status -->
+          <div class="bg-surface-800/70 border border-slate-800 rounded-xl p-4">
+            <div class="text-xs text-slate-400 mb-1">柱狀體狀態 (OBV - MA20)</div>
+            <div id="detHistStatus" class="text-sm font-bold text-white">--</div>
+            <div id="detHistVal" class="text-xs text-slate-400 mt-1">--</div>
+          </div>
+
+          <!-- 60D Z-Score -->
+          <div class="bg-surface-800/70 border border-slate-800 rounded-xl p-4">
+            <div class="text-xs text-slate-400 mb-1">60 日相對極值 (Z-Score)</div>
+            <div id="detZStatus" class="text-sm font-bold text-white">--</div>
+            <div class="text-xs text-slate-400 mt-1">±2.0 以上為極值警示區</div>
+          </div>
+
+          <!-- Institutional Chips -->
+          <div class="bg-surface-800/70 border border-slate-800 rounded-xl p-4">
+            <div class="flex items-center justify-between text-xs text-slate-400 mb-1.5">
+              <span>法人買賣超 (張)</span>
+              <span id="detInstDate" class="text-[11px] text-slate-500">--</span>
+            </div>
+            <div class="space-y-1 text-xs">
+              <div class="flex justify-between">
+                <span class="text-slate-400">外資 (1日 / 5日)</span>
+                <span id="detForeign" class="font-semibold">--</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-400">投信 (1日 / 5日)</span>
+                <span id="detTrust" class="font-semibold">--</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Synchronized Interactive Charts -->
+      <div class="grid grid-cols-1 gap-5">
+        <!-- Chart 1: Closing Price -->
+        <div class="bg-surface-900 border border-slate-800/80 rounded-2xl p-4 sm:p-5 shadow-xl">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-white">📈 近 60 交易日收盤價走勢</h3>
+            <span class="text-xs text-slate-400">單位：新台幣 (元)</span>
+          </div>
+          <div class="relative w-full h-56 sm:h-64">
+            <canvas id="priceChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Chart 2: OBV Dual-Line + Histogram -->
+        <div class="bg-surface-900 border border-slate-800/80 rounded-2xl p-4 sm:p-5 shadow-xl">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h3 class="text-sm font-bold text-white">📊 OBV 雙線 + 柱狀體動能圖（近 60 交易日）</h3>
+            <div class="flex items-center gap-3 text-xs text-slate-400">
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-0.5 bg-sky-400 inline-block"></span>OBV 藍線</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2.5 h-0.5 bg-twYellow inline-block"></span>20日均線(黃)</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-twRed inline-block"></span>紅柱</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-twGreen inline-block"></span>綠柱</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-slate-200 inline-block"></span>收斂白柱</span>
+            </div>
+          </div>
+          <div class="relative w-full h-64 sm:h-72">
+            <canvas id="obvChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Initial Empty State -->
+    <section id="emptyState" class="bg-surface-900/60 border border-dashed border-slate-800 rounded-2xl p-10 text-center space-y-3">
+      <div class="w-12 h-12 rounded-2xl bg-surface-800 border border-slate-700 mx-auto flex items-center justify-center text-sky-400">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3v11.25A2.25 2.25 0 006 16.5h2.25M3.75 3h-1.5m1.5 0h16.5m0 0h1.5m-1.5 0v11.25A2.25 2.25 0 0118 16.5h-2.25m-7.5 0h7.5m-7.5 0l-1 3m8.5-3l1 3m0 0l.5 1.5m-.5-1.5h-9.5m0 0l-.5 1.5" />
+        </svg>
+      </div>
+      <h3 class="text-base font-semibold text-white">準備就緒，請選擇標的開始量化診斷</h3>
+      <p class="text-xs sm:text-sm text-slate-400 max-w-md mx-auto">
+        直接點擊上方的自選股標籤、輸入任意台股代號，或按下「一鍵掃描全部持股」，系統將即時向 FinMind 抓取最新量價與法人籌碼並繪製 OBV 雙線圖。
+      </p>
+    </section>
+
+  </main>
+
+  <footer class="max-w-7xl mx-auto px-4 sm:px-6 py-6 text-center text-xs text-slate-500">
+    資料來源：FinMind 公開 API（台灣證券交易所 / 櫃買中心歷史量價與三大法人買賣超）｜僅供技術與籌碼量化研究參考
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. State & Constants
+    // =========================================================================
+    const DEFAULT_WATCHLIST = [
+      { id: '1303', name: '南亞' },
+      { id: '3105', name: '穩懋' },
+      { id: '8046', name: '南電' },
+      { id: '2368', name: '金像電' },
+      { id: '4989', name: '榮科' },
+      { id: '2313', name: '華通' }
+    ];
+
+    const STORAGE_WATCHLIST_KEY = 'obv_quant_watchlist_v1';
+    const STORAGE_TOKEN_KEY = 'obv_quant_finmind_token_v1';
+
+    let watchlist = loadWatchlist();
+    let diagnosisCache = {}; // Cache diagnosed results by stock_id for quick switching
+    let priceChartInstance = null;
+    let obvChartInstance = null;
+    let isScanning = false;
+
+    // =========================================================================
+    // 2. Utility Functions
+    // =========================================================================
+    function loadWatchlist() {
+      try {
+        const raw = localStorage.getItem(STORAGE_WATCHLIST_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        }
+      } catch (e) {
+        console.error('Failed to load watchlist:', e);
+      }
+      return [...DEFAULT_WATCHLIST];
+    }
+
+    function saveWatchlist() {
+      try {
+        localStorage.setItem(STORAGE_WATCHLIST_KEY, JSON.stringify(watchlist));
+      } catch (e) {
+        console.error('Failed to save watchlist:', e);
+      }
+    }
+
+    function getFinMindToken() {
+      return (localStorage.getItem(STORAGE_TOKEN_KEY) || '').trim();
+    }
+
+    function formatDateOffset(daysAgo) {
+      const d = new Date();
+      d.setDate(d.getDate() - daysAgo);
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function sleep(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const styles = {
+        info: 'bg-surface-800 border-sky-500/40 text-sky-100',
+        success: 'bg-surface-800 border-emerald-500/40 text-emerald-100',
+        error: 'bg-red-950/90 border-red-500/50 text-red-100'
+      };
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl border text-xs sm:text-sm font-medium shadow-xl transition-all duration-300 ${styles[type] || styles.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-1');
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    function showError(msg) {
+      const banner = document.getElementById('errorBanner');
+      const text = document.getElementById('errorBannerText');
+      text.textContent = msg;
+      banner.classList.remove('hidden');
+    }
+
+    function hideError() {
+      document.getElementById('errorBanner').classList.add('hidden');
+    }
+
+    function getStockName(stockId) {
+      const found = watchlist.find(item => item.id === stockId);
+      return found && found.name ? found.name : '';
+    }
+
+    function formatSignedLots(val) {
+      if (val === null || val === undefined || isNaN(val)) return '0';
+      const rounded = Math.round(val);
+      return rounded > 0 ? `+${rounded.toLocaleString()}` : rounded.toLocaleString();
+    }
+
+    function getLotsColorClass(val) {
+      if (val > 0) return 'text-twRedLight';
+      if (val < 0) return 'text-twGreenLight';
+      return 'text-slate-300';
+    }
+
+    // =========================================================================
+    // 3. FinMind Real API Fetching (Zero Fake Data)
+    // =========================================================================
+    async function fetchFinMind(dataset, stockId, startDate) {
+      const token = getFinMindToken();
+      let url = `https://api.finmindtrade.com/api/v4/data?dataset=${encodeURIComponent(dataset)}&data_id=${encodeURIComponent(stockId)}&start_date=${encodeURIComponent(startDate)}`;
+      if (token) {
+        url += `&token=${encodeURIComponent(token)}`;
+      }
+
+      const response = await fetch(url);
+      if (response.status === 402 || response.status === 429) {
+        throw new Error('FinMind API 已達免費查詢頻率上限，請稍後再試或於右上角填入 FinMind Token。');
+      }
+      if (!response.ok) {
+        throw new Error(`FinMind API 請求失敗 (HTTP ${response.status})，請檢查網路連線或稍後再試。`);
+      }
+
+      const json = await response.json();
+      if (json.msg !== 'success') {
+        throw new Error(`FinMind 回傳錯誤：${json.msg || '未知錯誤'}`);
+      }
+      return Array.isArray(json.data) ? json.data : [];
+    }
+
+    // =========================================================================
+    // 4. Quantitative Calculation Engine (Exact Specification)
+    // =========================================================================
+    function calcMean(arr) {
+      if (!arr.length) return 0;
+      return arr.reduce((a, b) => a + b, 0) / arr.length;
+    }
+
+    function calcSampleStd(arr) {
+      if (arr.length < 2) return 0;
+      const mean = calcMean(arr);
+      const variance = arr.reduce((acc, v) => acc + Math.pow(v - mean, 2), 0) / (arr.length - 1);
+      return Math.sqrt(variance);
+    }
+
+    function processInstitutionalData(rows) {
+      const result = {
+        date: '無資料',
+        foreign_1d: 0,
+        trust_1d: 0,
+        foreign_5d: 0,
+        trust_5d: 0,
+        ok: false
+      };
+
+      if (!rows || rows.length === 0) return result;
+
+      // Group unique sorted dates
+      const dates = Array.from(new Set(rows.map(r => r.date))).sort();
+      if (dates.length === 0) return result;
+
+      const latestDate = dates[dates.length - 1];
+      const last5Dates = new Set(dates.slice(-5));
+
+      let f1 = 0, t1 = 0, f5 = 0, t5 = 0;
+
+      for (const r of rows) {
+        const netLots = ((Number(r.buy) || 0) - (Number(r.sell) || 0)) / 1000.0;
+        const isLatest = r.date === latestDate;
+        const isLast5 = last5Dates.has(r.date);
+
+        if (r.name === 'Foreign_Investor') {
+          if (isLatest) f1 += netLots;
+          if (isLast5) f5 += netLots;
+        } else if (r.name === 'Investment_Trust') {
+          if (isLatest) t1 += netLots;
+          if (isLast5) t5 += netLots;
+        }
+      }
+
+      result.date = latestDate;
+      result.foreign_1d = Math.round(f1 * 10) / 10;
+      result.trust_1d = Math.round(t1 * 10) / 10;
+      result.foreign_5d = Math.round(f5 * 10) / 10;
+      result.trust_5d = Math.round(t5 * 10) / 10;
+      result.ok = true;
+      return result;
+    }
+
+    async function diagnoseStock(stockId) {
+      const cleanId = stockId.trim().toUpperCase();
+      if (!/^[0-9A-Z]{4,6}$/.test(cleanId)) {
+        throw new Error(`無效的股票代號「${stockId}」，請輸入 4~6 碼台股代號。`);
+      }
+
+      // Fetch ~200 calendar days to guarantee >= 60 trading days even across holidays
+      const priceStart = formatDateOffset(200);
+      const instStart = formatDateOffset(25);
+
+      const [priceRows, instRows] = await Promise.all([
+        fetchFinMind('TaiwanStockPrice', cleanId, priceStart),
+        fetchFinMind('TaiwanStockInstitutionalInvestorsBuySell', cleanId, instStart).catch(() => [])
+      ]);
+
+      // Sort by date ascending and deduplicate
+      const sorted = priceRows
+        .filter(r => r.close !== null && r.close !== undefined)
+        .sort((a, b) => a.date.localeCompare(b.date));
+
+      if (sorted.length < 60) {
+        throw new Error(`代號 ${cleanId} 抓取到的交易日不足 60 天（僅 ${sorted.length} 天），無法計算 60 日 Z-Score，請確認代號是否正確。`);
+      }
+
+      const n = sorted.length;
+      const dates = [];
+      const closes = [];
+      const spreads = [];
+      const obv = new Array(n).fill(0);
+      const obvMa20 = new Array(n).fill(null);
+      const obvHist = new Array(n).fill(null);
+      const zScores = new Array(n).fill(null);
+
+      // 1. OBV (Blue Line)
+      for (let i = 0; i < n; i++) {
+        const close = Number(sorted[i].close);
+        const vol = Number(sorted[i].Trading_Volume) || 0;
+        const spread = Number(sorted[i].spread) || 0;
+        dates.push(sorted[i].date);
+        closes.push(close);
+        spreads.push(spread);
+
+        if (i === 0) {
+          obv[i] = 0;
+        } else {
+          const diff = close - closes[i - 1];
+          const sign = diff > 0 ? 1 : (diff < 0 ? -1 : 0);
+          obv[i] = obv[i - 1] + sign * vol;
+        }
+      }
+
+      // 2. OBV_MA20 (Yellow Line) & OBV_Hist (Histogram)
+      for (let i = 0; i < n; i++) {
+        if (i >= 19) {
+          const slice20 = obv.slice(i - 19, i + 1);
+          obvMa20[i] = calcMean(slice20);
+          obvHist[i] = obv[i] - obvMa20[i];
+        }
+      }
+
+      // 3. 60-day Z-Score
+      for (let i = 0; i < n; i++) {
+        if (i >= 59) {
+          const slice60 = obv.slice(i - 59, i + 1);
+          const mean60 = calcMean(slice60);
+          const std60 = calcSampleStd(slice60);
+          zScores[i] = std60 === 0 ? 0 : (obv[i] - mean60) / std60;
+        }
+      }
+
+      // Latest values
+      const latestIdx = n - 1;
+      const prevIdx = n - 2;
+
+      const closePrice = closes[latestIdx];
+      const latestSpread = spreads[latestIdx];
+      const latestObv = obv[latestIdx];
+      const latestMa20 = obvMa20[latestIdx];
+      const histNow = obvHist[latestIdx];
+      const histPrev = obvHist[prevIdx];
+      const zScore = Math.round((zScores[latestIdx] || 0) * 100) / 100;
+
+      // 20-day std of OBV_Hist
+      const recentHist20 = obvHist.slice(latestIdx - 19, latestIdx + 1).filter(v => v !== null);
+      const histStd20 = calcSampleStd(recentHist20);
+
+      // Yellow Line Trend: ma20[n-1] - ma20[n-4] vs 0.1 * histStd20
+      const ma20Slope = obvMa20[latestIdx] - obvMa20[latestIdx - 3];
+      let yellowTrend = '走平';
+      if (Math.abs(ma20Slope) < histStd20 * 0.1) {
+        yellowTrend = '走平';
+      } else if (ma20Slope > 0) {
+        yellowTrend = '上揚';
+      } else {
+        yellowTrend = '下彎';
+      }
+
+      // OBV Blue vs Yellow
+      const blueAboveYellow = latestObv > latestMa20;
+
+      // Histogram Status
+      const nearZeroThreshold = histStd20 * 0.15;
+      let histStatus = '';
+      if (Math.abs(histNow) <= nearZeroThreshold) {
+        histStatus = '⚪ 轉白（0 軸附近收斂）';
+      } else if (histNow > 0) {
+        histStatus = histNow > histPrev ? '🔴 紅柱放大' : '🔴 紅柱收斂';
+      } else {
+        histStatus = histNow < histPrev ? '🟢 綠柱擴大' : '🟢 綠柱收斂';
+      }
+
+      // Z-Score Status
+      let zStatus = `正常區間 (${zScore.toFixed(2)})`;
+      if (zScore >= 2.0) {
+        zStatus = `🔥 高檔極值 (${zScore.toFixed(2)})`;
+      } else if (zScore <= -2.0) {
+        zStatus = `❄️ 低檔恐慌 (${zScore.toFixed(2)})`;
+      }
+
+      // Institutional Chips
+      const inst = processInstitutionalData(instRows);
+      const instNet5d = inst.foreign_5d + inst.trust_5d;
+      const instBuy5d = instNet5d > 0;
+      const instSell5d = instNet5d < 0;
+
+      // Final Verdict (Exact 7-tier logic)
+      let verdict = '';
+      let verdictTone = 'neutral'; // 'bull', 'bear', 'warn', 'neutral'
+
+      if (blueAboveYellow && histNow > 0 && instBuy5d && zScore < 2.0) {
+        verdict = '🚀 真起攻（OBV 轉強＋法人同步買超）';
+        verdictTone = 'bull';
+      } else if (zScore >= 2.0 && (instSell5d || histNow < histPrev)) {
+        verdict = '⚠️ 高檔出貨警戒（OBV 極值＋籌碼鬆動）';
+        verdictTone = 'warn';
+      } else if (!blueAboveYellow && instBuy5d) {
+        verdict = '🪤 假偷買 / 套牢攤平（OBV 偏弱但法人零星買）';
+        verdictTone = 'warn';
+      } else if (zScore <= -2.0) {
+        verdict = '🧊 低檔恐慌區（觀察止穩，勿盲目追空）';
+        verdictTone = 'neutral';
+      } else if (Math.abs(histNow) <= nearZeroThreshold) {
+        verdict = '⏸️ 動能收斂觀望（等待方向表態）';
+        verdictTone = 'neutral';
+      } else if (blueAboveYellow) {
+        verdict = '📈 偏多防守（OBV 在黃線上，守均線續抱）';
+        verdictTone = 'bull';
+      } else {
+        verdict = '📉 偏空弱勢（OBV 在黃線下，反彈看壓）';
+        verdictTone = 'bear';
+      }
+
+      // Slice last 60 trading days for charts
+      const sliceStart = n - 60;
+      const chartData = {
+        dates: dates.slice(sliceStart),
+        closes: closes.slice(sliceStart),
+        obv: obv.slice(sliceStart),
+        obvMa20: obvMa20.slice(sliceStart),
+        obvHist: obvHist.slice(sliceStart),
+        nearZeroThreshold
+      };
+
+      const result = {
+        stock_id: cleanId,
+        name: getStockName(cleanId),
+        date: dates[latestIdx],
+        close: closePrice,
+        spread: latestSpread,
+        blueAboveYellow,
+        yellowTrend,
+        obvRelation: `藍線在黃線${blueAboveYellow ? '之上' : '之下'}`,
+        histStatus,
+        histNow,
+        zScore,
+        zStatus,
+        inst,
+        verdict,
+        verdictTone,
+        chartData
+      };
+
+      diagnosisCache[cleanId] = result;
+      return result;
+    }
+
+    // =========================================================================
+    // 5. UI Rendering
+    // =========================================================================
+    function renderWatchlist() {
+      const container = document.getElementById('watchlistChips');
+      container.innerHTML = '';
+
+      watchlist.forEach(item => {
+        const chip = document.createElement('div');
+        chip.className = 'inline-flex items-center rounded-xl bg-surface-800 border border-slate-700/80 hover:border-sky-500/60 transition overflow-hidden';
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-200 hover:text-white hover:bg-surface-700/70 transition cursor-pointer';
+        btn.textContent = item.name ? `${item.id} ${item.name}` : item.id;
+        btn.addEventListener('click', () => runSingleDiagnosis(item.id));
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.title = '移除';
+        delBtn.className = 'px-2 py-1.5 text-slate-500 hover:text-red-400 hover:bg-surface-700/70 transition cursor-pointer';
+        delBtn.innerHTML = '&times;';
+        delBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          watchlist = watchlist.filter(w => w.id !== item.id);
+          saveWatchlist();
+          renderWatchlist();
+          showToast(`已從清單移除 ${item.id}`, 'info');
+        });
+
+        chip.appendChild(btn);
+        chip.appendChild(delBtn);
+        container.appendChild(chip);
+      });
+    }
+
+    function getVerdictClasses(tone) {
+      if (tone === 'bull') return 'bg-red-500/15 border-red-500/40 text-red-300';
+      if (tone === 'bear') return 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300';
+      if (tone === 'warn') return 'bg-amber-500/15 border-amber-500/40 text-amber-300';
+      return 'bg-slate-700/40 border-slate-600/60 text-slate-200';
+    }
+
+    function renderDetailView(res) {
+      document.getElementById('emptyState').classList.add('hidden');
+      document.getElementById('detailSection').classList.remove('hidden');
+
+      const displayName = res.name ? `${res.stock_id} ${res.name}` : res.stock_id;
+      document.getElementById('detTitle').textContent = displayName;
+      document.getElementById('detDate').textContent = `資料日期：${res.date}`;
+
+      const closeEl = document.getElementById('detClose');
+      const spreadEl = document.getElementById('detSpread');
+      closeEl.textContent = res.close.toFixed(2);
+
+      if (res.spread > 0) {
+        closeEl.className = 'text-3xl font-bold tracking-tight text-twRedLight';
+        spreadEl.className = 'text-sm font-semibold text-twRedLight';
+        spreadEl.textContent = `▲ +${res.spread.toFixed(2)}`;
+      } else if (res.spread < 0) {
+        closeEl.className = 'text-3xl font-bold tracking-tight text-twGreenLight';
+        spreadEl.className = 'text-sm font-semibold text-twGreenLight';
+        spreadEl.textContent = `▼ ${res.spread.toFixed(2)}`;
+      } else {
+        closeEl.className = 'text-3xl font-bold tracking-tight text-white';
+        spreadEl.className = 'text-sm font-semibold text-slate-400';
+        spreadEl.textContent = '0.00 (平盤)';
+      }
+
+      // Verdict Badge
+      const vBox = document.getElementById('detVerdictBox');
+      vBox.className = `px-4 py-3 rounded-2xl border text-sm sm:text-base font-bold leading-snug max-w-md ${getVerdictClasses(res.verdictTone)}`;
+      vBox.textContent = res.verdict;
+
+      // OBV Dual Line
+      const obvRelEl = document.getElementById('detObvRel');
+      obvRelEl.textContent = res.obvRelation;
+      obvRelEl.className = `text-sm font-bold ${res.blueAboveYellow ? 'text-twRedLight' : 'text-twGreenLight'}`;
+      document.getElementById('detYellowTrend').textContent = `20日黃線斜率：${res.yellowTrend}`;
+
+      // Histogram
+      document.getElementById('detHistStatus').textContent = res.histStatus;
+      document.getElementById('detHistVal').textContent = `柱體數值：${Math.round(res.histNow).toLocaleString()}`;
+
+      // Z-Score
+      const zEl = document.getElementById('detZStatus');
+      zEl.textContent = res.zStatus;
+      zEl.className = `text-sm font-bold ${res.zScore >= 2.0 ? 'text-twRedLight' : (res.zScore <= -2.0 ? 'text-twGreenLight' : 'text-white')}`;
+
+      // Institutional Chips
+      document.getElementById('detInstDate').textContent = res.inst.date;
+      document.getElementById('detForeign').innerHTML =
+        `<span class="${getLotsColorClass(res.inst.foreign_1d)}">${formatSignedLots(res.inst.foreign_1d)}</span>` +
+        `<span class="text-slate-500 mx-1">/</span>` +
+        `<span class="${getLotsColorClass(res.inst.foreign_5d)}">${formatSignedLots(res.inst.foreign_5d)}</span>`;
+
+      document.getElementById('detTrust').innerHTML =
+        `<span class="${getLotsColorClass(res.inst.trust_1d)}">${formatSignedLots(res.inst.trust_1d)}</span>` +
+        `<span class="text-slate-500 mx-1">/</span>` +
+        `<span class="${getLotsColorClass(res.inst.trust_5d)}">${formatSignedLots(res.inst.trust_5d)}</span>`;
+
+      // Render Synchronized Charts
+      renderCharts(res);
+
+      // Smooth scroll to detail section on mobile
+      if (window.innerWidth < 768) {
+        document.getElementById('detailSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    function renderCharts(res) {
+      const { dates, closes, obv, obvMa20, obvHist, nearZeroThreshold } = res.chartData;
+      const shortDates = dates.map(d => d.slice(5)); // MM-DD
+
+      // Destroy previous instances
+      if (priceChartInstance) priceChartInstance.destroy();
+      if (obvChartInstance) obvChartInstance.destroy();
+
+      const commonGridColor = 'rgba(148, 163, 184, 0.1)';
+      const commonTickColor = '#94a3b8';
+
+      // 1. Price Chart
+      const priceCtx = document.getElementById('priceChart').getContext('2d');
+      const lineColor = res.blueAboveYellow ? '#f87171' : '#34d399';
+      const fillGrad = priceCtx.createLinearGradient(0, 0, 0, 260);
+      fillGrad.addColorStop(0, res.blueAboveYellow ? 'rgba(239, 68, 68, 0.22)' : 'rgba(16, 185, 129, 0.22)');
+      fillGrad.addColorStop(1, 'rgba(15, 23, 42, 0.0)');
+
+      priceChartInstance = new Chart(priceCtx, {
+        type: 'line',
+        data: {
+          labels: shortDates,
+          datasets: [{
+            label: '收盤價',
+            data: closes,
+            borderColor: lineColor,
+            backgroundColor: fillGrad,
+            borderWidth: 2,
+            pointRadius: 0,
+            pointHoverRadius: 4,
+            fill: true,
+            tension: 0.15
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: 'rgba(15, 23, 42, 0.95)',
+              borderColor: 'rgba(51, 65, 85, 0.8)',
+              borderWidth: 1,
+              titleColor: '#e2e8f0',
+              bodyColor: '#f8fafc',
+              callbacks: {
+                title: (items) => dates[items[0].dataIndex],
+                label: (ctx) => ` 收盤價：${Number(ctx.raw).toFixed(2)} 元`
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { color: commonTickColor, maxTicksLimit: 8, font: { size: 11 } }
+            },
+            y: {
+              position: 'right',
+              grid: { color: commonGridColor },
+              ticks: { color: commonTickColor, font: { size: 11 } }
+            }
+          }
+        }
+      });
+
+      // 2. OBV Dual-Line + Histogram Chart
+      const obvCtx = document.getElementById('obvChart').getContext('2d');
+      const histColors = obvHist.map(v => {
+        if (v === null) return 'rgba(226, 232, 240, 0.5)';
+        if (Math.abs(v) <= nearZeroThreshold) return 'rgba(229, 231, 235, 0.75)'; // White/Gray near zero
+        return v > 0 ? 'rgba(239, 68, 68, 0.75)' : 'rgba(16, 185, 129, 0.75)'; // Red / Green
+      });
+
+      obvChartInstance = new Chart(obvCtx, {
+        data: {
+          labels: shortDates,
+          datasets: [
+            {
+              type: 'line',
+              label: 'OBV 藍線',
+              data: obv,
+              borderColor: '#38bdf8',
+              borderWidth: 2,
+              pointRadius: 0,
+              pointHoverRadius: 4,
+              yAxisID: 'y',
+              order: 1,
+              tension: 0.1
+            },
+            {
+              type: 'line',
+              label: 'OBV 20日均線(黃)',
+              data: obvMa20,
+              borderColor: '#facc15',
+              borderWidth: 1.8,
+              borderDash: [4, 2],
+              pointRadius: 0,
+              pointHoverRadius: 4,
+              yAxisID: 'y',
+              order: 2,
+              tension: 0.1
+            },
+            {
+              type: 'bar',
+              label: '柱狀體 (OBV-MA20)',
+              data: obvHist,
+              backgroundColor: histColors,
+              borderRadius: 2,
+              yAxisID: 'yHist',
+              order: 3
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: 'rgba(15, 23, 42, 0.95)',
+              borderColor: 'rgba(51, 65, 85, 0.8)',
+              borderWidth: 1,
+              titleColor: '#e2e8f0',
+              bodyColor: '#f8fafc',
+              callbacks: {
+                title: (items) => dates[items[0].dataIndex],
+                label: (ctx) => ` ${ctx.dataset.label}：${Math.round(Number(ctx.raw)).toLocaleString()}`
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { color: commonTickColor, maxTicksLimit: 8, font: { size: 11 } }
+            },
+            y: {
+              position: 'right',
+              grid: { color: commonGridColor },
+              ticks: {
+                color: commonTickColor,
+                font: { size: 11 },
+                callback: (val) => {
+                  const abs = Math.abs(val);
+                  if (abs >= 1e8) return (val / 1e8).toFixed(1) + '億';
+                  if (abs >= 1e4) return (val / 1e4).toFixed(0) + '萬';
+                  return val;
+                }
+              }
+            },
+            yHist: {
+              position: 'left',
+              display: false,
+              grid: { display: false }
+            }
+          }
+        }
+      });
+    }
+
+    function renderBatchResults(results) {
+      const section = document.getElementById('batchSection');
+      const tbody = document.getElementById('batchTableBody');
+      const mobileWrap = document.getElementById('batchMobileCards');
+      section.classList.remove('hidden');
+      document.getElementById('emptyState').classList.add('hidden');
+      document.getElementById('batchTimestamp').textContent = `掃描時間：${new Date().toLocaleTimeString('zh-TW', { hour12: false })}`;
+
+      tbody.innerHTML = '';
+      mobileWrap.innerHTML = '';
+
+      results.forEach(item => {
+        if (item.error) {
+          // Error Row (Desktop)
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-surface-800/40';
+          tr.innerHTML = `
+            <td class="py-3 px-3 font-semibold text-white">${item.stock_id} ${item.name || ''}</td>
+            <td colspan="7" class="py-3 px-3 text-xs text-red-400">❌ ${item.error}</td>
+          `;
+          tbody.appendChild(tr);
+
+          // Error Card (Mobile)
+          const card = document.createElement('div');
+          card.className = 'p-3.5 rounded-xl bg-surface-800/60 border border-red-900/40 text-xs';
+          card.innerHTML = `<div class="font-bold text-white mb-1">${item.stock_id} ${item.name || ''}</div><div class="text-red-400">❌ ${item.error}</div>`;
+          mobileWrap.appendChild(card);
+          return;
+        }
+
+        // Desktop Row
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-surface-800/70 transition cursor-pointer';
+        tr.innerHTML = `
+          <td class="py-3 px-3 font-bold text-white whitespace-nowrap">${item.stock_id} <span class="text-xs font-normal text-slate-400">${item.name}</span></td>
+          <td class="py-3 px-3 text-right font-semibold ${item.spread > 0 ? 'text-twRedLight' : (item.spread < 0 ? 'text-twGreenLight' : 'text-white')}">${item.close.toFixed(2)}</td>
+          <td class="py-3 px-3 text-xs ${item.blueAboveYellow ? 'text-twRedLight' : 'text-twGreenLight'}">${item.obvRelation} (${item.yellowTrend})</td>
+          <td class="py-3 px-3 text-xs whitespace-nowrap">${item.histStatus}</td>
+          <td class="py-3 px-3 text-center text-xs font-semibold ${item.zScore >= 2 ? 'text-twRedLight' : (item.zScore <= -2 ? 'text-twGreenLight' : 'text-slate-300')}">${item.zScore.toFixed(2)}</td>
+          <td class="py-3 px-3 text-right text-xs font-semibold ${getLotsColorClass(item.inst.foreign_5d)}">${formatSignedLots(item.inst.foreign_5d)}</td>
+          <td class="py-3 px-3 text-right text-xs font-semibold ${getLotsColorClass(item.inst.trust_5d)}">${formatSignedLots(item.inst.trust_5d)}</td>
+          <td class="py-3 px-3 text-xs"><span class="inline-block px-2.5 py-1 rounded-lg border ${getVerdictClasses(item.verdictTone)}">${item.verdict}</span></td>
+        `;
+        tr.addEventListener('click', () => renderDetailView(item));
+        tbody.appendChild(tr);
+
+        // Mobile Card
+        const card = document.createElement('div');
+        card.className = 'p-4 rounded-xl bg-surface-800/70 border border-slate-700/70 hover:border-sky-500/60 transition cursor-pointer space-y-2';
+        card.innerHTML = `
+          <div class="flex items-center justify-between">
+            <div class="font-bold text-white">${item.stock_id} <span class="text-xs font-normal text-slate-400">${item.name}</span></div>
+            <div class="font-bold ${item.spread > 0 ? 'text-twRedLight' : (item.spread < 0 ? 'text-twGreenLight' : 'text-white')}">${item.close.toFixed(2)}</div>
+          </div>
+          <div class="flex flex-wrap gap-2 text-xs text-slate-300">
+            <span class="${item.blueAboveYellow ? 'text-twRedLight' : 'text-twGreenLight'}">${item.obvRelation}</span>
+            <span>•</span>
+            <span>${item.histStatus}</span>
+            <span>•</span>
+            <span>Z: ${item.zScore.toFixed(2)}</span>
+          </div>
+          <div class="text-xs text-slate-400 flex gap-3">
+            <span>外資5日: <strong class="${getLotsColorClass(item.inst.foreign_5d)}">${formatSignedLots(item.inst.foreign_5d)}</strong></span>
+            <span>投信5日: <strong class="${getLotsColorClass(item.inst.trust_5d)}">${formatSignedLots(item.inst.trust_5d)}</strong></span>
+          </div>
+          <div class="pt-1">
+            <span class="inline-block px-2.5 py-1 rounded-lg border text-xs font-semibold ${getVerdictClasses(item.verdictTone)}">${item.verdict}</span>
+          </div>
+        `;
+        card.addEventListener('click', () => renderDetailView(item));
+        mobileWrap.appendChild(card);
+      });
+    }
+
+    // =========================================================================
+    // 6. Actions & Event Listeners
+    // =========================================================================
+    async function runSingleDiagnosis(stockId) {
+      if (isScanning) {
+        showToast('正在批次掃描中，請稍候完成...', 'info');
+        return;
+      }
+      hideError();
+      const btn = document.getElementById('diagnoseSingleBtn');
+      const origText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = '診斷中...';
+      document.getElementById('stockCodeInput').value = stockId;
+
+      try {
+        const res = await diagnoseStock(stockId);
+        renderDetailView(res);
+        showToast(`完成 ${res.stock_id} ${res.name} 量化診斷`, 'success');
+      } catch (err) {
+        showError(err.message || '抓取資料失敗，請稍後再試。');
+        showToast('診斷失敗', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = origText;
+      }
+    }
+
+    async function runBatchScan() {
+      if (isScanning) return;
+      if (watchlist.length === 0) {
+        showToast('自選清單目前為空，請先加入股票代號。', 'error');
+        return;
+      }
+
+      isScanning = true;
+      hideError();
+
+      const scanBtn = document.getElementById('scanAllBtn');
+      const progressWrap = document.getElementById('scanProgressWrap');
+      const progressBar = document.getElementById('scanProgressBar');
+      const progressText = document.getElementById('scanProgressText');
+      const progressPct = document.getElementById('scanProgressPct');
+
+      scanBtn.disabled = true;
+      progressWrap.classList.remove('hidden');
+
+      const results = [];
+      let firstValid = null;
+
+      for (let i = 0; i < watchlist.length; i++) {
+        const item = watchlist[i];
+        const pct = Math.round(((i) / watchlist.length) * 100);
+        progressBar.style.width = `${pct}%`;
+        progressPct.textContent = `${pct}%`;
+        progressText.textContent = `正在掃描 (${i + 1}/${watchlist.length})：${item.id} ${item.name}...`;
+
+        try {
+          const res = await diagnoseStock(item.id);
+          results.push(res);
+          if (!firstValid) firstValid = res;
+        } catch (err) {
+          results.push({ stock_id: item.id, name: item.name, error: err.message });
+        }
+
+        // Small delay between requests to avoid FinMind free-tier rate limits
+        if (i < watchlist.length - 1) {
+          await sleep(450);
+        }
+      }
+
+      progressBar.style.width = '100%';
+      progressPct.textContent = '100%';
+      progressText.textContent = `掃描完成，共 ${watchlist.length} 檔標的。`;
+
+      renderBatchResults(results);
+      if (firstValid) {
+        renderDetailView(firstValid);
+      }
+      showToast('全部持股掃描完成！', 'success');
+
+      setTimeout(() => {
+        progressWrap.classList.add('hidden');
+      }, 1500);
+
+      scanBtn.disabled = false;
+      isScanning = false;
+    }
+
+    function updateTokenIndicator() {
+      const hasToken = getFinMindToken().length > 0;
+      const dot = document.getElementById('tokenStatusDot');
+      dot.className = `w-2 h-2 rounded-full ${hasToken ? 'bg-emerald-400' : 'bg-slate-500'}`;
+    }
+
+    // Init
+    window.addEventListener('DOMContentLoaded', () => {
+      renderWatchlist();
+      updateTokenIndicator();
+      document.getElementById('finmindTokenInput').value = getFinMindToken();
+
+      // Token panel toggle
+      document.getElementById('toggleTokenBtn').addEventListener('click', () => {
+        document.getElementById('tokenPanel').classList.toggle('hidden');
+      });
+
+      document.getElementById('saveTokenBtn').addEventListener('click', () => {
+        const val = document.getElementById('finmindTokenInput').value.trim();
+        localStorage.setItem(STORAGE_TOKEN_KEY, val);
+        updateTokenIndicator();
+        document.getElementById('tokenPanel').classList.add('hidden');
+        showToast('FinMind Token 已儲存至本機瀏覽器', 'success');
+      });
+
+      document.getElementById('clearTokenBtn').addEventListener('click', () => {
+        localStorage.removeItem(STORAGE_TOKEN_KEY);
+        document.getElementById('finmindTokenInput').value = '';
+        updateTokenIndicator();
+        showToast('已清除 FinMind Token', 'info');
+      });
+
+      // Single stock form
+      document.getElementById('singleSearchForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const code = document.getElementById('stockCodeInput').value.trim();
+        if (!code) {
+          showToast('請輸入台股代號', 'error');
+          return;
+        }
+        runSingleDiagnosis(code);
+      });
+
+      // Add to watchlist form
+      document.getElementById('addWatchlistForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const code = document.getElementById('addCodeInput').value.trim().toUpperCase();
+        const name = document.getElementById('addNameInput').value.trim();
+        if (!/^[0-9A-Z]{4,6}$/.test(code)) {
+          showToast('請輸入正確的 4~6 碼台股代號', 'error');
+          return;
+        }
+        if (watchlist.some(w => w.id === code)) {
+          showToast(`${code} 已在自選清單中`, 'info');
+          return;
+        }
+        watchlist.push({ id: code, name });
+        saveWatchlist();
+        renderWatchlist();
+        document.getElementById('addCodeInput').value = '';
+        document.getElementById('addNameInput').value = '';
+        showToast(`已加入 ${code} ${name}`, 'success');
+      });
+
+      // Batch scan button
+      document.getElementById('scanAllBtn').addEventListener('click', runBatchScan);
+    });
+  </script>
+</body>
+</html>
