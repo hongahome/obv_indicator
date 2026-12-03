@@ -2,7 +2,7 @@ name: Daily OBV Stock Push
 
 on:
   schedule:
-    - cron: '30 9 * * 1-5' # UTC 09:30 = 台灣時間 17:30（週一至週五）
+    - cron: '30 13 * * 1-5' # UTC 13:30 = 台灣時間 21:30（週一至週五） # UTC 09:30 = 台灣時間 17:30（週一至週五）
   workflow_dispatch: # 支援手動點擊測試
 
 jobs:
