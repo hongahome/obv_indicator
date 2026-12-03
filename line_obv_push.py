@@ -30,10 +30,6 @@ def push_line_message(text: str):
         "messages": [{"type": "text", "text": text}]
     }
     req = urllib.request.Request(
-        url, data=data=json.dumps(payload).encode("utf-8"), headers=headers, method="POST"
-    )
-    # 修正 data 參數重複的小細節
-    req = urllib.request.Request(
         url, data=json.dumps(payload).encode("utf-8"), headers=headers, method="POST"
     )
     with urllib.request.urlopen(req, timeout=15) as resp:
