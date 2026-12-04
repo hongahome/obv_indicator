@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OBV 雙線 + 法人籌碼量化診斷系統</title>
+  <title>OBV 雙線 + 雙週期籌碼集中度量化診斷系統</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Chart.js -->
@@ -41,7 +41,7 @@
 </head>
 <body class="bg-surface-950 text-slate-100 font-sans min-h-screen antialiased selection:bg-sky-500/30">
 
-  <!-- Toast Notification Container (No alert/confirm) -->
+  <!-- Toast Notification Container -->
   <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
 
   <!-- Top Navigation Bar -->
@@ -54,8 +54,8 @@
           </svg>
         </div>
         <div>
-          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">OBV 雙線 + 法人籌碼量化診斷系統</h1>
-          <p class="text-xs text-slate-400">台股即時 FinMind 真實數據引擎｜紅漲綠跌標準</p>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">OBV 雙線 + 雙週期籌碼集中度量化診斷系統</h1>
+          <p class="text-xs text-slate-400">台股即時 FinMind 真實數據引擎｜5日短線爆發 × 20日波段趨勢</p>
         </div>
       </div>
 
@@ -74,7 +74,7 @@
       <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
         <div class="flex-1">
           <label for="finmindTokenInput" class="block text-xs text-slate-400 mb-1">
-            輸入 FinMind API Token（可提高每小時查詢次數上限，留空則使用免費公開額度，僅儲存在本機瀏覽器）
+            輸入 FinMind API Token（留空則使用免費公開額度，僅儲存在本機瀏覽器）
           </label>
           <input id="finmindTokenInput" type="password" placeholder="貼上您的 FinMind Token..." class="w-full px-3.5 py-2 rounded-xl bg-surface-800 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-500" />
         </div>
@@ -91,7 +91,6 @@
 
     <!-- Controls & Watchlist Section -->
     <section class="bg-surface-900 border border-slate-800/80 rounded-2xl p-4 sm:p-5 shadow-xl space-y-5">
-      <!-- Single Stock Search + Batch Scan -->
       <div class="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
         <form id="singleSearchForm" class="flex flex-1 gap-2 max-w-xl">
           <div class="relative flex-1">
@@ -150,7 +149,7 @@
       <div class="flex items-center justify-between">
         <h2 class="text-base font-bold text-white flex items-center gap-2">
           <span>📋 批次掃描總覽</span>
-          <span class="text-xs font-normal text-slate-400">（點擊任一列查看詳細圖表）</span>
+          <span class="text-xs font-normal text-slate-400">（點擊任一列查看詳細評分與圖表）</span>
         </h2>
         <span id="batchTimestamp" class="text-xs text-slate-400"></span>
       </div>
@@ -163,10 +162,9 @@
               <th class="py-2.5 px-3 font-medium">標的</th>
               <th class="py-2.5 px-3 font-medium text-right">收盤價</th>
               <th class="py-2.5 px-3 font-medium">OBV 雙線</th>
-              <th class="py-2.5 px-3 font-medium">柱狀狀態</th>
+              <th class="py-2.5 px-3 font-medium">5日短線籌碼</th>
+              <th class="py-2.5 px-3 font-medium">20日波段籌碼</th>
               <th class="py-2.5 px-3 font-medium text-center">60日 Z-Score</th>
-              <th class="py-2.5 px-3 font-medium text-right">外資 5日</th>
-              <th class="py-2.5 px-3 font-medium text-right">投信 5日</th>
               <th class="py-2.5 px-3 font-medium">綜合判定</th>
             </tr>
           </thead>
@@ -180,7 +178,7 @@
 
     <!-- Detailed Diagnosis & Charts Section -->
     <section id="detailSection" class="hidden space-y-6">
-      <!-- Detailed Diagnosis Card -->
+      <!-- Detailed Scorecard Card -->
       <div class="bg-surface-900 border border-slate-800/80 rounded-2xl p-5 shadow-xl space-y-5">
         <!-- Header Row -->
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800/80">
@@ -201,45 +199,40 @@
           </div>
         </div>
 
-        <!-- Quantitative Metrics Grid -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-          <!-- OBV Dual Line -->
-          <div class="bg-surface-800/70 border border-slate-800 rounded-xl p-4">
-            <div class="text-xs text-slate-400 mb-1">OBV 雙線關係</div>
-            <div id="detObvRel" class="text-sm font-bold text-white">--</div>
-            <div id="detYellowTrend" class="text-xs text-slate-400 mt-1">--</div>
-          </div>
-
-          <!-- Histogram Status -->
-          <div class="bg-surface-800/70 border border-slate-800 rounded-xl p-4">
-            <div class="text-xs text-slate-400 mb-1">柱狀體狀態 (OBV - MA20)</div>
-            <div id="detHistStatus" class="text-sm font-bold text-white">--</div>
-            <div id="detHistVal" class="text-xs text-slate-400 mt-1">--</div>
-          </div>
-
-          <!-- 60D Z-Score -->
-          <div class="bg-surface-800/70 border border-slate-800 rounded-xl p-4">
-            <div class="text-xs text-slate-400 mb-1">60 日相對極值 (Z-Score)</div>
-            <div id="detZStatus" class="text-sm font-bold text-white">--</div>
-            <div class="text-xs text-slate-400 mt-1">±2.0 以上為極值警示區</div>
-          </div>
-
-          <!-- Institutional Chips -->
-          <div class="bg-surface-800/70 border border-slate-800 rounded-xl p-4">
-            <div class="flex items-center justify-between text-xs text-slate-400 mb-1.5">
-              <span>法人買賣超 (張)</span>
-              <span id="detInstDate" class="text-[11px] text-slate-500">--</span>
+        <!-- Quantitative Multi-Dimensional Scorecard Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <!-- Card 1: Technical Momentum -->
+          <div class="bg-surface-800/70 border border-slate-800 rounded-xl p-4 space-y-2">
+            <div class="text-xs font-semibold text-slate-400">📊 技術動能 (OBV 雙線)</div>
+            <div id="detObvRel" class="text-base font-bold text-white">--</div>
+            <div class="text-xs text-slate-400 space-y-0.5">
+              <div id="detHistStatus">柱狀體：--</div>
+              <div id="detZStatus">Z-Score：--</div>
             </div>
-            <div class="space-y-1 text-xs">
-              <div class="flex justify-between">
-                <span class="text-slate-400">外資 (1日 / 5日)</span>
-                <span id="detForeign" class="font-semibold">--</span>
-              </div>
-              <div class="flex justify-between">
-                <span class="text-slate-400">投信 (1日 / 5日)</span>
-                <span id="detTrust" class="font-semibold">--</span>
-              </div>
-            </div>
+          </div>
+
+          <!-- Card 2: Dual-Period Chip Concentration -->
+          <div class="bg-surface-800/70 border border-slate-800 rounded-xl p-4 space-y-2">
+            <div class="text-xs font-semibold text-slate-400">💰 雙週期籌碼集中度</div>
+            <div id="detShortChip" class="text-sm font-bold text-amber-400">--</div>
+            <div id="detTrendChip" class="text-xs font-medium text-slate-300">--</div>
+            <div id="detInstSummary" class="text-[11px] text-slate-400 pt-1 border-t border-slate-700/60">--</div>
+          </div>
+
+          <!-- Card 3: Final Action / Verdict -->
+          <div class="bg-surface-800/70 border border-slate-800 rounded-xl p-4 space-y-2">
+            <div class="text-xs font-semibold text-slate-400">🎯 最終主力診斷結論</div>
+            <div id="detActionVerdict" class="text-sm font-bold text-rose-400">--</div>
+            <div class="text-xs text-slate-400">建議策略：依箱型邊緣與均線防守</div>
+          </div>
+        </div>
+
+        <!-- Institutional Details Bar -->
+        <div class="bg-surface-950/60 border border-slate-800 rounded-xl p-3.5 text-xs text-slate-300 flex flex-wrap items-center justify-between gap-3">
+          <div><b>📌 法人實質籌碼細節（<span id="detInstDate">--</span>）：</b></div>
+          <div class="flex flex-wrap gap-4">
+            <span>外資 1日：<strong id="detForeign1d">--</strong> ｜ 5日：<strong id="detForeign5d">--</strong> ｜ 20日：<strong id="detForeign20d">--</strong></span>
+            <span>投信 1日：<strong id="detTrust1d">--</strong> ｜ 5日：<strong id="detTrust5d">--</strong> ｜ 20日：<strong id="detTrust20d">--</strong></span>
           </div>
         </div>
       </div>
@@ -283,16 +276,16 @@
           <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3v11.25A2.25 2.25 0 006 16.5h2.25M3.75 3h-1.5m1.5 0h16.5m0 0h1.5m-1.5 0v11.25A2.25 2.25 0 0118 16.5h-2.25m-7.5 0h7.5m-7.5 0l-1 3m8.5-3l1 3m0 0l.5 1.5m-.5-1.5h-9.5m0 0l-.5 1.5" />
         </svg>
       </div>
-      <h3 class="text-base font-semibold text-white">準備就緒，請選擇標的開始量化診斷</h3>
+      <h3 class="text-base font-semibold text-white">準備就緒，請選擇標的開始雙週期量化與籌碼診斷</h3>
       <p class="text-xs sm:text-sm text-slate-400 max-w-md mx-auto">
-        直接點擊上方的自選股標籤、輸入任意台股代號，或按下「一鍵掃描全部持股」，系統將即時向 FinMind 抓取最新量價與法人籌碼並繪製 OBV 雙線圖。
+        直接點擊上方的自選股標籤、輸入任意台股代號，或按下「一鍵掃描全部持股」，系統將即時向 FinMind 抓取最新量價與 5日/20日 雙週期法人籌碼並繪製評分卡。
       </p>
     </section>
 
   </main>
 
   <footer class="max-w-7xl mx-auto px-4 sm:px-6 py-6 text-center text-xs text-slate-500">
-    資料來源：FinMind 公開 API（台灣證券交易所 / 櫃買中心歷史量價與三大法人買賣超）｜僅供技術與籌碼量化研究參考
+    資料來源：FinMind 公開 API（台灣證券交易所 / 櫃買中心歷史量價與三大法人買賣超）｜5日短線爆發 × 20日波段趨勢量化研究參考
   </footer>
 
   <script>
@@ -308,11 +301,11 @@
       { id: '2313', name: '華通' }
     ];
 
-    const STORAGE_WATCHLIST_KEY = 'obv_quant_watchlist_v1';
+    const STORAGE_WATCHLIST_KEY = 'obv_quant_watchlist_v2';
     const STORAGE_TOKEN_KEY = 'obv_quant_finmind_token_v1';
 
     let watchlist = loadWatchlist();
-    let diagnosisCache = {}; // Cache diagnosed results by stock_id for quick switching
+    let diagnosisCache = {};
     let priceChartInstance = null;
     let obvChartInstance = null;
     let isScanning = false;
@@ -404,7 +397,7 @@
     }
 
     // =========================================================================
-    // 3. FinMind Real API Fetching (Zero Fake Data)
+    // 3. FinMind Real API Fetching
     // =========================================================================
     async function fetchFinMind(dataset, stockId, startDate) {
       const token = getFinMindToken();
@@ -418,7 +411,7 @@
         throw new Error('FinMind API 已達免費查詢頻率上限，請稍後再試或於右上角填入 FinMind Token。');
       }
       if (!response.ok) {
-        throw new Error(`FinMind API 請求失敗 (HTTP ${response.status})，請檢查網路連線或稍後再試。`);
+        throw new Error(`FinMind API 請求失敗 (HTTP ${response.status})。`);
       }
 
       const json = await response.json();
@@ -429,7 +422,7 @@
     }
 
     // =========================================================================
-    // 4. Quantitative Calculation Engine (Exact Specification)
+    // 4. Quantitative & Dual-Period Chip Calculation Engine
     // =========================================================================
     function calcMean(arr) {
       if (!arr.length) return 0;
@@ -450,31 +443,35 @@
         trust_1d: 0,
         foreign_5d: 0,
         trust_5d: 0,
+        foreign_20d: 0,
+        trust_20d: 0,
         ok: false
       };
 
       if (!rows || rows.length === 0) return result;
 
-      // Group unique sorted dates
       const dates = Array.from(new Set(rows.map(r => r.date))).sort();
       if (dates.length === 0) return result;
 
       const latestDate = dates[dates.length - 1];
       const last5Dates = new Set(dates.slice(-5));
+      const last20Dates = new Set(dates.slice(-20));
 
-      let f1 = 0, t1 = 0, f5 = 0, t5 = 0;
+      let f1 = 0, t1 = 0, f5 = 0, t5 = 0, f20 = 0, t20 = 0;
 
       for (const r of rows) {
         const netLots = ((Number(r.buy) || 0) - (Number(r.sell) || 0)) / 1000.0;
-        const isLatest = r.date === latestDate;
-        const isLast5 = last5Dates.has(r.date);
-
-        if (r.name === 'Foreign_Investor') {
-          if (isLatest) f1 += netLots;
-          if (isLast5) f5 += netLots;
-        } else if (r.name === 'Investment_Trust') {
-          if (isLatest) t1 += netLots;
-          if (isLast5) t5 += netLots;
+        if (r.date === latestDate) {
+          if (r.name === 'Foreign_Investor') f1 += netLots;
+          if (r.name === 'Investment_Trust') t1 += netLots;
+        }
+        if (last5Dates.has(r.date)) {
+          if (r.name === 'Foreign_Investor') f5 += netLots;
+          if (r.name === 'Investment_Trust') t5 += netLots;
+        }
+        if (last20Dates.has(r.date)) {
+          if (r.name === 'Foreign_Investor') f20 += netLots;
+          if (r.name === 'Investment_Trust') t20 += netLots;
         }
       }
 
@@ -483,6 +480,8 @@
       result.trust_1d = Math.round(t1 * 10) / 10;
       result.foreign_5d = Math.round(f5 * 10) / 10;
       result.trust_5d = Math.round(t5 * 10) / 10;
+      result.foreign_20d = Math.round(f20 * 10) / 10;
+      result.trust_20d = Math.round(t20 * 10) / 10;
       result.ok = true;
       return result;
     }
@@ -493,22 +492,20 @@
         throw new Error(`無效的股票代號「${stockId}」，請輸入 4~6 碼台股代號。`);
       }
 
-      // Fetch ~200 calendar days to guarantee >= 60 trading days even across holidays
       const priceStart = formatDateOffset(200);
-      const instStart = formatDateOffset(25);
+      const instStart = formatDateOffset(45); // 涵蓋 20 個交易日以上
 
       const [priceRows, instRows] = await Promise.all([
         fetchFinMind('TaiwanStockPrice', cleanId, priceStart),
         fetchFinMind('TaiwanStockInstitutionalInvestorsBuySell', cleanId, instStart).catch(() => [])
       ]);
 
-      // Sort by date ascending and deduplicate
       const sorted = priceRows
         .filter(r => r.close !== null && r.close !== undefined)
         .sort((a, b) => a.date.localeCompare(b.date));
 
       if (sorted.length < 60) {
-        throw new Error(`代號 ${cleanId} 抓取到的交易日不足 60 天（僅 ${sorted.length} 天），無法計算 60 日 Z-Score，請確認代號是否正確。`);
+        throw new Error(`代號 ${cleanId} 抓取到的交易日不足 60 天（僅 ${sorted.length} 天）。`);
       }
 
       const n = sorted.length;
@@ -520,7 +517,6 @@
       const obvHist = new Array(n).fill(null);
       const zScores = new Array(n).fill(null);
 
-      // 1. OBV (Blue Line)
       for (let i = 0; i < n; i++) {
         const close = Number(sorted[i].close);
         const vol = Number(sorted[i].Trading_Volume) || 0;
@@ -538,7 +534,6 @@
         }
       }
 
-      // 2. OBV_MA20 (Yellow Line) & OBV_Hist (Histogram)
       for (let i = 0; i < n; i++) {
         if (i >= 19) {
           const slice20 = obv.slice(i - 19, i + 1);
@@ -547,7 +542,6 @@
         }
       }
 
-      // 3. 60-day Z-Score
       for (let i = 0; i < n; i++) {
         if (i >= 59) {
           const slice60 = obv.slice(i - 59, i + 1);
@@ -557,7 +551,6 @@
         }
       }
 
-      // Latest values
       const latestIdx = n - 1;
       const prevIdx = n - 2;
 
@@ -569,62 +562,53 @@
       const histPrev = obvHist[prevIdx];
       const zScore = Math.round((zScores[latestIdx] || 0) * 100) / 100;
 
-      // 20-day std of OBV_Hist
       const recentHist20 = obvHist.slice(latestIdx - 19, latestIdx + 1).filter(v => v !== null);
       const histStd20 = calcSampleStd(recentHist20);
 
-      // Yellow Line Trend: ma20[n-1] - ma20[n-4] vs 0.1 * histStd20
       const ma20Slope = obvMa20[latestIdx] - obvMa20[latestIdx - 3];
       let yellowTrend = '走平';
-      if (Math.abs(ma20Slope) < histStd20 * 0.1) {
-        yellowTrend = '走平';
-      } else if (ma20Slope > 0) {
-        yellowTrend = '上揚';
-      } else {
-        yellowTrend = '下彎';
-      }
+      if (Math.abs(ma20Slope) < histStd20 * 0.1) yellowTrend = '走平';
+      else if (ma20Slope > 0) yellowTrend = '上揚';
+      else yellowTrend = '下彎';
 
-      // OBV Blue vs Yellow
       const blueAboveYellow = latestObv > latestMa20;
 
-      // Histogram Status
       const nearZeroThreshold = histStd20 * 0.15;
       let histStatus = '';
-      if (Math.abs(histNow) <= nearZeroThreshold) {
-        histStatus = '⚪ 轉白（0 軸附近收斂）';
-      } else if (histNow > 0) {
-        histStatus = histNow > histPrev ? '🔴 紅柱放大' : '🔴 紅柱收斂';
-      } else {
-        histStatus = histNow < histPrev ? '🟢 綠柱擴大' : '🟢 綠柱收斂';
-      }
+      if (Math.abs(histNow) <= nearZeroThreshold) histStatus = '⚪ 轉白（0 軸附近收斂）';
+      else if (histNow > 0) histStatus = histNow > histPrev ? '🔴 紅柱放大' : '🔴 紅柱收斂';
+      else histStatus = histNow < histPrev ? '🟢 綠柱擴大' : '🟢 綠柱收斂';
 
-      // Z-Score Status
       let zStatus = `正常區間 (${zScore.toFixed(2)})`;
-      if (zScore >= 2.0) {
-        zStatus = `🔥 高檔極值 (${zScore.toFixed(2)})`;
-      } else if (zScore <= -2.0) {
-        zStatus = `❄️ 低檔恐慌 (${zScore.toFixed(2)})`;
-      }
+      if (zScore >= 2.0) zStatus = `🔥 高檔極值 (${zScore.toFixed(2)})`;
+      else if (zScore <= -2.0) zStatus = `❄️ 低檔恐慌 (${zScore.toFixed(2)})`;
 
-      // Institutional Chips
+      // Dual-Period Chip Processing
       const inst = processInstitutionalData(instRows);
-      const instNet5d = inst.foreign_5d + inst.trust_5d;
-      const instBuy5d = instNet5d > 0;
-      const instSell5d = instNet5d < 0;
+      const inst5dNet = inst.foreign_5d + inst.trust_5d;
+      const inst20dNet = inst.foreign_20d + inst.trust_20d;
 
-      // Final Verdict (Exact 7-tier logic)
+      let shortChipScore = '⚪ 5日短線中性沉澱';
+      if (inst5dNet > 500) shortChipScore = '🔥 5日短線強勢鎖碼 (法人連買)';
+      else if (inst5dNet < -300) shortChipScore = '⚠️ 5日短線籌碼鬆動';
+
+      let trendChipScore = '⚪ 20日波段觀望中';
+      if (inst20dNet > 1500) trendChipScore = '📈 20日波段大戶築底 (籌碼集中)';
+      else if (inst20dNet < -1000) trendChipScore = '📉 20日波段籌碼流出';
+
+      // Verdict Logic with Dual-Period Chips & OBV
       let verdict = '';
-      let verdictTone = 'neutral'; // 'bull', 'bear', 'warn', 'neutral'
+      let verdictTone = 'neutral';
 
-      if (blueAboveYellow && histNow > 0 && instBuy5d && zScore < 2.0) {
-        verdict = '🚀 真起攻（OBV 轉強＋法人同步買超）';
+      if (blueAboveYellow && histNow > 0 && inst5dNet > 200 && zScore < 2.0) {
+        verdict = '🚀 真起攻（OBV 轉強＋5日短線法人鎖碼）';
         verdictTone = 'bull';
-      } else if (zScore >= 2.0 && (instSell5d || histNow < histPrev)) {
-        verdict = '⚠️ 高檔出貨警戒（OBV 極值＋籌碼鬆動）';
+      } else if (zScore >= 2.0 && (inst5dNet < 0 || histNow < histPrev)) {
+        verdict = '⚠️ 高檔出貨警戒（OBV 極值＋短線籌碼鬆動）';
         verdictTone = 'warn';
-      } else if (!blueAboveYellow && instBuy5d) {
-        verdict = '🪤 假偷買 / 套牢攤平（OBV 偏弱但法人零星買）';
-        verdictTone = 'warn';
+      } else if (inst20dNet > 1500 && blueAboveYellow) {
+        verdict = '💎 波段主升段（20日大戶長線集中＋OBV多頭）';
+        verdictTone = 'bull';
       } else if (zScore <= -2.0) {
         verdict = '🧊 低檔恐慌區（觀察止穩，勿盲目追空）';
         verdictTone = 'neutral';
@@ -639,7 +623,6 @@
         verdictTone = 'bear';
       }
 
-      // Slice last 60 trading days for charts
       const sliceStart = n - 60;
       const chartData = {
         dates: dates.slice(sliceStart),
@@ -664,6 +647,8 @@
         zScore,
         zStatus,
         inst,
+        shortChipScore,
+        trendChipScore,
         verdict,
         verdictTone,
         chartData
@@ -747,37 +732,36 @@
       vBox.className = `px-4 py-3 rounded-2xl border text-sm sm:text-base font-bold leading-snug max-w-md ${getVerdictClasses(res.verdictTone)}`;
       vBox.textContent = res.verdict;
 
-      // OBV Dual Line
+      // Scorecard Card 1: Technical Momentum
       const obvRelEl = document.getElementById('detObvRel');
       obvRelEl.textContent = res.obvRelation;
-      obvRelEl.className = `text-sm font-bold ${res.blueAboveYellow ? 'text-twRedLight' : 'text-twGreenLight'}`;
-      document.getElementById('detYellowTrend').textContent = `20日黃線斜率：${res.yellowTrend}`;
+      obvRelEl.className = `text-base font-bold ${res.blueAboveYellow ? 'text-twRedLight' : 'text-twGreenLight'}`;
+      document.getElementById('detHistStatus').textContent = `柱狀體：${res.histStatus}`;
+      document.getElementById('detZStatus').textContent = `Z-Score：${res.zScore.toFixed(2)} (${res.zStatus})`;
 
-      // Histogram
-      document.getElementById('detHistStatus').textContent = res.histStatus;
-      document.getElementById('detHistVal').textContent = `柱體數值：${Math.round(res.histNow).toLocaleString()}`;
+      // Scorecard Card 2: Dual-Period Chip Concentration
+      document.getElementById('detShortChip').textContent = res.shortChipScore;
+      document.getElementById('detTrendChip').textContent = res.trendChipScore;
+      const inst5dNet = res.inst.foreign_5d + res.inst.trust_5d;
+      const inst20dNet = res.inst.foreign_20d + res.inst.trust_20d;
+      document.getElementById('detInstSummary').textContent = `5日法人淨額：${formatSignedLots(inst5dNet)} 張 ｜ 20日法人淨額：${formatSignedLots(inst20dNet)} 張`;
 
-      // Z-Score
-      const zEl = document.getElementById('detZStatus');
-      zEl.textContent = res.zStatus;
-      zEl.className = `text-sm font-bold ${res.zScore >= 2.0 ? 'text-twRedLight' : (res.zScore <= -2.0 ? 'text-twGreenLight' : 'text-white')}`;
+      // Scorecard Card 3: Action Verdict
+      document.getElementById('detActionVerdict').textContent = res.verdict;
 
-      // Institutional Chips
+      // Institutional Details Bar
       document.getElementById('detInstDate').textContent = res.inst.date;
-      document.getElementById('detForeign').innerHTML =
-        `<span class="${getLotsColorClass(res.inst.foreign_1d)}">${formatSignedLots(res.inst.foreign_1d)}</span>` +
-        `<span class="text-slate-500 mx-1">/</span>` +
-        `<span class="${getLotsColorClass(res.inst.foreign_5d)}">${formatSignedLots(res.inst.foreign_5d)}</span>`;
+      document.getElementById('detForeign1d').innerHTML = `<span class="${getLotsColorClass(res.inst.foreign_1d)}">${formatSignedLots(res.inst.foreign_1d)}</span>`;
+      document.getElementById('detForeign5d').innerHTML = `<span class="${getLotsColorClass(res.inst.foreign_5d)}">${formatSignedLots(res.inst.foreign_5d)}</span>`;
+      document.getElementById('detForeign20d').innerHTML = `<span class="${getLotsColorClass(res.inst.foreign_20d)}">${formatSignedLots(res.inst.foreign_20d)}</span>`;
 
-      document.getElementById('detTrust').innerHTML =
-        `<span class="${getLotsColorClass(res.inst.trust_1d)}">${formatSignedLots(res.inst.trust_1d)}</span>` +
-        `<span class="text-slate-500 mx-1">/</span>` +
-        `<span class="${getLotsColorClass(res.inst.trust_5d)}">${formatSignedLots(res.inst.trust_5d)}</span>`;
+      document.getElementById('detTrust1d').innerHTML = `<span class="${getLotsColorClass(res.inst.trust_1d)}">${formatSignedLots(res.inst.trust_1d)}</span>`;
+      document.getElementById('detTrust5d').innerHTML = `<span class="${getLotsColorClass(res.inst.trust_5d)}">${formatSignedLots(res.inst.trust_5d)}</span>`;
+      document.getElementById('detTrust20d').innerHTML = `<span class="${getLotsColorClass(res.inst.trust_20d)}">${formatSignedLots(res.inst.trust_20d)}</span>`;
 
       // Render Synchronized Charts
       renderCharts(res);
 
-      // Smooth scroll to detail section on mobile
       if (window.innerWidth < 768) {
         document.getElementById('detailSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
@@ -785,9 +769,8 @@
 
     function renderCharts(res) {
       const { dates, closes, obv, obvMa20, obvHist, nearZeroThreshold } = res.chartData;
-      const shortDates = dates.map(d => d.slice(5)); // MM-DD
+      const shortDates = dates.map(d => d.slice(5));
 
-      // Destroy previous instances
       if (priceChartInstance) priceChartInstance.destroy();
       if (obvChartInstance) obvChartInstance.destroy();
 
@@ -849,12 +832,12 @@
         }
       });
 
-      // 2. OBV Dual-Line + Histogram Chart
+      // 2. OBV Chart
       const obvCtx = document.getElementById('obvChart').getContext('2d');
       const histColors = obvHist.map(v => {
         if (v === null) return 'rgba(226, 232, 240, 0.5)';
-        if (Math.abs(v) <= nearZeroThreshold) return 'rgba(229, 231, 235, 0.75)'; // White/Gray near zero
-        return v > 0 ? 'rgba(239, 68, 68, 0.75)' : 'rgba(16, 185, 129, 0.75)'; // Red / Green
+        if (Math.abs(v) <= nearZeroThreshold) return 'rgba(229, 231, 235, 0.75)';
+        return v > 0 ? 'rgba(239, 68, 68, 0.75)' : 'rgba(16, 185, 129, 0.75)';
       });
 
       obvChartInstance = new Chart(obvCtx, {
@@ -957,16 +940,14 @@
 
       results.forEach(item => {
         if (item.error) {
-          // Error Row (Desktop)
           const tr = document.createElement('tr');
           tr.className = 'hover:bg-surface-800/40';
           tr.innerHTML = `
             <td class="py-3 px-3 font-semibold text-white">${item.stock_id} ${item.name || ''}</td>
-            <td colspan="7" class="py-3 px-3 text-xs text-red-400">❌ ${item.error}</td>
+            <td colspan="6" class="py-3 px-3 text-xs text-red-400">❌ ${item.error}</td>
           `;
           tbody.appendChild(tr);
 
-          // Error Card (Mobile)
           const card = document.createElement('div');
           card.className = 'p-3.5 rounded-xl bg-surface-800/60 border border-red-900/40 text-xs';
           card.innerHTML = `<div class="font-bold text-white mb-1">${item.stock_id} ${item.name || ''}</div><div class="text-red-400">❌ ${item.error}</div>`;
@@ -974,23 +955,20 @@
           return;
         }
 
-        // Desktop Row
         const tr = document.createElement('tr');
         tr.className = 'hover:bg-surface-800/70 transition cursor-pointer';
         tr.innerHTML = `
           <td class="py-3 px-3 font-bold text-white whitespace-nowrap">${item.stock_id} <span class="text-xs font-normal text-slate-400">${item.name}</span></td>
           <td class="py-3 px-3 text-right font-semibold ${item.spread > 0 ? 'text-twRedLight' : (item.spread < 0 ? 'text-twGreenLight' : 'text-white')}">${item.close.toFixed(2)}</td>
           <td class="py-3 px-3 text-xs ${item.blueAboveYellow ? 'text-twRedLight' : 'text-twGreenLight'}">${item.obvRelation} (${item.yellowTrend})</td>
-          <td class="py-3 px-3 text-xs whitespace-nowrap">${item.histStatus}</td>
+          <td class="py-3 px-3 text-xs font-medium text-amber-300">${item.shortChipScore}</td>
+          <td class="py-3 px-3 text-xs font-medium text-sky-300">${item.trendChipScore}</td>
           <td class="py-3 px-3 text-center text-xs font-semibold ${item.zScore >= 2 ? 'text-twRedLight' : (item.zScore <= -2 ? 'text-twGreenLight' : 'text-slate-300')}">${item.zScore.toFixed(2)}</td>
-          <td class="py-3 px-3 text-right text-xs font-semibold ${getLotsColorClass(item.inst.foreign_5d)}">${formatSignedLots(item.inst.foreign_5d)}</td>
-          <td class="py-3 px-3 text-right text-xs font-semibold ${getLotsColorClass(item.inst.trust_5d)}">${formatSignedLots(item.inst.trust_5d)}</td>
           <td class="py-3 px-3 text-xs"><span class="inline-block px-2.5 py-1 rounded-lg border ${getVerdictClasses(item.verdictTone)}">${item.verdict}</span></td>
         `;
         tr.addEventListener('click', () => renderDetailView(item));
         tbody.appendChild(tr);
 
-        // Mobile Card
         const card = document.createElement('div');
         card.className = 'p-4 rounded-xl bg-surface-800/70 border border-slate-700/70 hover:border-sky-500/60 transition cursor-pointer space-y-2';
         card.innerHTML = `
@@ -1001,13 +979,11 @@
           <div class="flex flex-wrap gap-2 text-xs text-slate-300">
             <span class="${item.blueAboveYellow ? 'text-twRedLight' : 'text-twGreenLight'}">${item.obvRelation}</span>
             <span>•</span>
-            <span>${item.histStatus}</span>
-            <span>•</span>
             <span>Z: ${item.zScore.toFixed(2)}</span>
           </div>
-          <div class="text-xs text-slate-400 flex gap-3">
-            <span>外資5日: <strong class="${getLotsColorClass(item.inst.foreign_5d)}">${formatSignedLots(item.inst.foreign_5d)}</strong></span>
-            <span>投信5日: <strong class="${getLotsColorClass(item.inst.trust_5d)}">${formatSignedLots(item.inst.trust_5d)}</strong></span>
+          <div class="text-xs space-y-0.5">
+            <div class="text-amber-400 font-medium">${item.shortChipScore}</div>
+            <div class="text-sky-300 font-medium">${item.trendChipScore}</div>
           </div>
           <div class="pt-1">
             <span class="inline-block px-2.5 py-1 rounded-lg border text-xs font-semibold ${getVerdictClasses(item.verdictTone)}">${item.verdict}</span>
@@ -1083,7 +1059,6 @@
           results.push({ stock_id: item.id, name: item.name, error: err.message });
         }
 
-        // Small delay between requests to avoid FinMind free-tier rate limits
         if (i < watchlist.length - 1) {
           await sleep(450);
         }
@@ -1113,13 +1088,11 @@
       dot.className = `w-2 h-2 rounded-full ${hasToken ? 'bg-emerald-400' : 'bg-slate-500'}`;
     }
 
-    // Init
     window.addEventListener('DOMContentLoaded', () => {
       renderWatchlist();
       updateTokenIndicator();
       document.getElementById('finmindTokenInput').value = getFinMindToken();
 
-      // Token panel toggle
       document.getElementById('toggleTokenBtn').addEventListener('click', () => {
         document.getElementById('tokenPanel').classList.toggle('hidden');
       });
@@ -1139,7 +1112,6 @@
         showToast('已清除 FinMind Token', 'info');
       });
 
-      // Single stock form
       document.getElementById('singleSearchForm').addEventListener('submit', (e) => {
         e.preventDefault();
         const code = document.getElementById('stockCodeInput').value.trim();
@@ -1150,7 +1122,6 @@
         runSingleDiagnosis(code);
       });
 
-      // Add to watchlist form
       document.getElementById('addWatchlistForm').addEventListener('submit', (e) => {
         e.preventDefault();
         const code = document.getElementById('addCodeInput').value.trim().toUpperCase();
@@ -1171,7 +1142,6 @@
         showToast(`已加入 ${code} ${name}`, 'success');
       });
 
-      // Batch scan button
       document.getElementById('scanAllBtn').addEventListener('click', runBatchScan);
     });
   </script>
